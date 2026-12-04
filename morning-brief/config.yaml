@@ -1,0 +1,26 @@
+# morning-brief の設定。中身を変えたいときは、まずここを見る（brief.py は触らなくてよいように）。
+# パスはコンテナの中のもの。run.sh が REPO_DIR（既定はこのリポジトリ）を /repo に読み取り専用でつなぐ。
+# 自分のメモや Git リポジトリを読ませるときは、REPO_DIR を指定する（README の「自分のデータにつなぐ」）。
+
+tasks:                        # 締め切りを拾うタスクの一覧（「- [ ]」の行）
+  - {label: サンプル, path: /repo/examples/tasks.md}
+
+countdown:
+  days_ahead: 60              # これより先の締め切りは出さない
+  overdue_days: 14            # 過ぎてもこの日数までは「○日過ぎ」で出す（完了の印が付いていないもの）
+  max_items: 7
+  event_days_ahead: 14        # 【予定 …】（会議・発表など、その日にあること）は、この日数先まで別枠で出す
+  event_max_items: 5
+
+repos:                        # 昨日の commit を数える Git リポジトリ
+  - {label: discord-daily-notify, path: /repo}
+
+tech_feed_log: /repo/tech-feed/data/cron.log   # tech-feed の送った記事（最後の回）から1本選ぶ
+
+weather:                      # Open-Meteo（無料・キー不要）
+  place: 東京
+  latitude: 35.68
+  longitude: 139.69
+
+calendar:                     # .env の BRIEF_CALENDAR=1 のときだけ読む（既定は使わない）
+  url_file: /secrets/ical_url

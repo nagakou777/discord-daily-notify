@@ -1,0 +1,113 @@
+/* 日記のページの見た目。デジタル庁デザインシステム（DADS）の基本デザインを参考にした自作（ロゴ・名前は使わない）。
+   参考：色（Blue-900 #0017C1 をプライマリー、Solid Gray の階調、背景は薄いグレー）、文字（本文16px・行高170%、見出しは太字）、
+   ボタン（高さ48px以上・角丸8px）、押せる所は44px以上、フォーカスの輪郭（黄色＋黒）、余白は8の倍数。
+   色だけに頼らない：カレンダーの記録は「●」、一言は「✎」、今日は太い枠、選んだ日は塗り＋読み上げの文。 */
+:root {
+  --blue-1000: #00118f; --blue-900: #0017c1; --blue-200: #c5d7fb; --blue-100: #d9e6ff; --blue-50: #e8f1fe;
+  --gray-900: #1a1a1a; --gray-800: #333; --gray-600: #666; --gray-536: #767676; --gray-420: #949494;
+  --gray-200: #ccc; --gray-100: #e6e6e6; --gray-50: #f2f2f2; --white: #fff; --yellow-300: #ffd43d;
+  --green-50: #e6f5ec; --green-800: #197a4b; --red-800: #c0002d; --paper: #fbfaf7;
+  --radius: 8px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--gray-900);
+  font-family: "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+  font-size: 16px; line-height: 1.7; letter-spacing: 0.02em; }
+a { color: var(--blue-900); text-underline-offset: 3px; }
+a:hover { color: var(--blue-1000); text-decoration-thickness: 2px; }
+:focus-visible { outline: 4px solid var(--gray-900); outline-offset: 2px; box-shadow: 0 0 0 2px var(--yellow-300); }
+
+/* ヘッダーとタブ（今日・カレンダー・一覧） */
+.site-header { background: var(--white); border-bottom: 1px solid var(--gray-200); }
+.header-inner { max-width: 1040px; margin: 0 auto; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.site-name { font-size: 20px; font-weight: 700; color: var(--gray-900); text-decoration: none; padding: 12px 0; }
+.tabs { display: flex; gap: 4px; }
+.tab { display: inline-flex; align-items: center; min-height: 48px; padding: 0 12px; color: var(--gray-800);
+  text-decoration: none; border-bottom: 4px solid transparent; }
+.tab:hover { color: var(--blue-900); background: var(--blue-50); }
+.tab--active { color: var(--blue-900); font-weight: 700; border-bottom-color: var(--blue-900); }
+
+.container { max-width: 1040px; margin: 0 auto; padding: 16px 16px 64px; }
+h1 { font-size: 28px; line-height: 1.5; margin: 8px 0 16px; }
+h2 { font-size: 20px; line-height: 1.5; margin: 0 0 8px; }
+h3 { font-size: 18px; line-height: 1.5; margin: 0 0 8px; }
+section { margin: 0 0 24px; }
+.breadcrumbs { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0 0 8px; }
+.breadcrumbs li + li::before { content: "›"; color: var(--gray-536); margin-right: 8px; }
+
+/* 1日の画面：スマホは縦に1列（日付 → 一言 → 記録 → カレンダー）、PCは右にカレンダー */
+.day-layout { display: grid; gap: 24px; }
+@media (min-width: 960px) {
+  .day-layout { grid-template-columns: minmax(0, 1fr) 360px; align-items: start; }
+  .day-side { position: sticky; top: 16px; }
+}
+.eyebrow { margin: 8px 0 0; color: var(--gray-600); font-weight: 700; }
+.day-title { margin-top: 0; }
+.day-title .wd { font-weight: 400; color: var(--gray-600); }
+.note-box, .theme, .calendar { background: var(--white); border: 1px solid var(--gray-100); border-radius: var(--radius); padding: 16px; }
+.note-box { margin-bottom: 24px; }
+.records > h2 { margin-top: 8px; }
+.theme { margin-bottom: 12px; }
+.count { font-size: 16px; font-weight: 400; color: var(--gray-600); }
+.summary { margin: 0; padding-left: 1.4em; }
+.accordion { margin-top: 8px; border-top: 1px solid var(--gray-100); }
+.accordion summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--blue-900); }
+.accordion ul { margin: 0; padding-left: 1.4em; color: var(--gray-800); }
+.empty { background: var(--white); border: 1px dashed var(--gray-420); border-radius: var(--radius); padding: 16px; color: var(--gray-800); margin: 0; }
+.label { display: block; font-weight: 700; margin-bottom: 4px; }
+.note-small { color: var(--gray-600); margin: 4px 0 8px; }
+textarea { width: 100%; font: inherit; padding: 12px 16px; border: 1px solid var(--gray-600); border-radius: var(--radius);
+  min-height: 96px; resize: vertical; background: var(--white); }
+textarea:hover { border-color: var(--gray-900); }
+.button { min-height: 48px; min-width: 136px; padding: 0 24px; font: inherit; font-weight: 700;
+  color: var(--white); background: var(--blue-900); border: none; border-radius: var(--radius); cursor: pointer; }
+.button:hover { background: var(--blue-1000); text-decoration: underline; }
+.notice { background: var(--green-50); color: var(--green-800); border-left: 4px solid var(--green-800); padding: 8px 16px; margin: 0 0 16px; }
+.pager { display: flex; justify-content: space-between; margin-top: 16px; }
+.pager a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* カレンダー（7列）。マスは44px以上。件数の多さは lv1〜3 の薄い青で（強すぎない） */
+.cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.cal-title { margin: 0; font-size: 18px; }
+.cal-title a { color: var(--gray-900); text-decoration: none; }
+.cal-nav { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; font-size: 16px; }
+.cal-nav--off { color: var(--gray-420); }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-wd { text-align: center; font-size: 14px; color: var(--gray-600); padding: 4px 0; }
+.cal-cell { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; min-height: 48px;
+  padding: 4px 0; border-radius: var(--radius); color: var(--gray-900); text-decoration: none; border: 1px solid transparent; }
+.cal-cell:hover { border-color: var(--blue-900); }
+.cal-cell--out { min-height: 48px; }
+.cal-num { font-size: 16px; line-height: 1.4; }
+.cal-marks { font-size: 12px; line-height: 1; color: var(--blue-900); min-height: 12px; letter-spacing: 0; }
+.lv1 { background: var(--blue-50); }
+.lv2 { background: var(--blue-100); }
+.lv3 { background: var(--blue-200); }
+.cal-sun .cal-num, .cal-wd.cal-sun { color: var(--red-800); }
+.cal-sat .cal-num, .cal-wd.cal-sat { color: var(--blue-900); }
+.cal-cell--today { border: 2px solid var(--gray-900); font-weight: 700; }
+.cal-cell--selected { background: var(--blue-900); border-color: var(--blue-900); }
+.cal-cell--selected .cal-num, .cal-cell--selected .cal-marks { color: var(--white); }
+.cal-legend { margin: 8px 0 0; font-size: 14px; color: var(--gray-600); }
+.cal-mark { color: var(--blue-900); }
+.calendar--big .cal-cell { min-height: 64px; }
+.calendar--big .cal-num { font-size: 18px; }
+@media (min-width: 960px) { .calendar--big { max-width: 640px; } .calendar--big .cal-cell { min-height: 80px; } }
+
+/* 一覧・テーマ */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--blue-900);
+  border-radius: 9999px; color: var(--blue-900); text-decoration: none; background: var(--white); }
+.chip:hover { background: var(--blue-50); }
+.chip--active { background: var(--blue-900); color: var(--white); }
+.tag { display: inline-block; padding: 0 8px; border-radius: 4px; background: var(--blue-50); color: var(--blue-1000);
+  font-size: 14px; line-height: 1.7; margin: 0 4px 4px 0; }
+.day-list { list-style: none; padding: 0; margin: 0; background: var(--white); border: 1px solid var(--gray-100); border-radius: var(--radius); }
+.day-list > li + li { border-top: 1px solid var(--gray-100); }
+.day-list > li.empty { border: none; }
+.day-row a { display: grid; grid-template-columns: auto 1fr; gap: 0 16px; padding: 12px 16px; min-height: 56px;
+  color: var(--gray-900); text-decoration: none; }
+.day-row a:hover { background: var(--blue-50); }
+.day-date { font-weight: 700; color: var(--blue-900); }
+.day-meta { color: var(--gray-600); }
+.tags, .day-first { grid-column: 1 / -1; }

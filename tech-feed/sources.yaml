@@ -1,0 +1,29 @@
+# 情報源。category ごとに毎朝の枠（quota）があり、枠の中で新しい順に選ぶ。
+# 足したい・外したいときはここだけ直す。keywords があれば、題名か説明に1つでも含む記事だけ使う（大文字小文字は無視）。
+quota:            # 1回の合計 10 件
+  AI: 3
+  サーバー: 2
+  開発: 2
+  ガジェット: 1
+  話題: 2
+# 好みの語。題名・説明に含む記事を優先する（含む数が多い順 → はてブ数・HN点数が多い順 → 新しい順）。語を足す・消すのはここ。
+want: [Claude, エージェント, Docker, セルフホスト, Python, LaTeX, Raspberry Pi, 自動化]
+sources:
+  - {name: "Zenn Claude Code", category: AI, rss: "https://zenn.dev/topics/claudecode/feed"}
+  - {name: "Zenn LLM", category: AI, rss: "https://zenn.dev/topics/llm/feed"}
+  - {name: "claude-code リリース", category: AI, rss: "https://github.com/anthropics/claude-code/releases.atom", max_items: 1}
+  - {name: "Zenn Docker", category: サーバー, rss: "https://zenn.dev/topics/docker/feed"}
+  - {name: "Zenn 自宅サーバー", category: サーバー, rss: "https://zenn.dev/topics/selfhosted/feed"}
+  - {name: "Qiita Docker", category: サーバー, rss: "https://qiita.com/tags/docker/feed"}
+  - {name: "Zenn Python", category: 開発, rss: "https://zenn.dev/topics/python/feed"}
+  - {name: "Qiita LaTeX", category: 開発, rss: "https://qiita.com/tags/latex/feed"}
+  - {name: "Qiita Python", category: 開発, rss: "https://qiita.com/tags/python/feed"}
+  - name: "はてブ Linux・セキュリティ（語で絞る例）"
+    category: 開発
+    rss: "https://b.hatena.ne.jp/hotentry/it.rss"
+    keywords: [Linux, セキュリティ, 脆弱性, シェルスクリプト]
+  - {name: "はてブ Raspberry Pi", category: ガジェット, rss: "https://b.hatena.ne.jp/q/raspberrypi?mode=rss"}
+  - {name: "Qiita Raspberry Pi", category: ガジェット, rss: "https://qiita.com/tags/raspberrypi/feed"}
+  - {name: "はてブ テクノロジー", category: 話題, rss: "https://b.hatena.ne.jp/hotentry/it.rss"}
+  # Hacker News は公式の検索 API（Algolia）。hnrss.org は遅くタイムアウトしやすかったので、こちらにした。今トップページにある150点以上
+  - {name: "Hacker News", category: 話題, hn_api: "https://hn.algolia.com/api/v1/search?tags=front_page&numericFilters=points%3E150&hitsPerPage=30"}

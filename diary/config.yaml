@@ -1,0 +1,28 @@
+# diary の設定。テーマの分け方・時刻の表示などを変えたいときは、まずここを見る（diary.py は触らなくてよいように）
+# パスはコンテナの中のもの。run.sh が REPO_DIR（既定はこのリポジトリ）を /repo に読み取り専用でつなぐ。
+
+page_url: http://localhost:8100         # 夕方の通知に載せるリンク（LAN の中で見るなら、サーバーのアドレスにする）
+
+repos:
+  - {name: sample, path: /repo}
+
+# 変えたファイルの場所 → テーマ。上から順に当てはめる（最初に当たったもの）。
+# 1つの commit は、変えたファイルのテーマのうち、いちばん多いものに入る。
+themes:
+  sample:
+    - {prefix: "tech-feed/", theme: "通知：tech-feed"}
+    - {prefix: "morning-brief/", theme: "通知：朝のブリーフィング"}
+    - {prefix: "diary/", theme: "通知：日記"}
+    - {prefix: "examples/", theme: "タスク整理"}
+    - {prefix: "docs/", theme: "文書"}
+
+skip_commits: ["auto:"]                  # この語を含む commit は数えない（自動の整理など）
+
+tasks:                                   # その日に [x] になった行を拾う（repo 内の path）
+  - {repo: sample, path: examples/tasks.md}
+
+calendar:                                # .env の DIARY_CALENDAR=1 のときだけ
+  url_file: /secrets/ical_url
+
+evening:
+  max_themes: 6                          # 夕方の通知に出すテーマの数

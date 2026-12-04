@@ -1,0 +1,17 @@
+# 日記のページ（LAN の中だけ。ログインなし）。http://localhost:8100
+services:
+  web:
+    image: diary:local
+    build: .
+    command: python diary.py web
+    user: "1000:1000"
+    environment:
+      - TZ=Asia/Tokyo
+      - PYTHONDONTWRITEBYTECODE=1
+    volumes:
+      - ./:/app:ro
+      - ./data:/data
+    working_dir: /app
+    ports:
+      - "8100:8000"
+    restart: unless-stopped
