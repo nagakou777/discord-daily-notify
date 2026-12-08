@@ -145,3 +145,21 @@ class PageTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FixesDec8Test(unittest.TestCase):
+    """12/8 に直した不具合の試験（NOTES.md）。"""
+    def test_ical_utc_is_japan_time(self):
+        self.assertEqual((dt.date(2026, 12, 8), "08:00"),
+                         diary.ical_start("BEGIN:VEVENT\nDTSTART:20261207T230000Z\nEND:VEVENT"))
+
+    def test_long_message_is_split_not_cut(self):
+        text = "".join(f"行{i} " + "あ" * 50 + "\n" for i in range(80))
+        parts = diary.split_message(text)
+        self.assertEqual(text.rstrip("\n"), "\n".join(parts))
+        self.assertTrue(all(len(p) <= 1900 for p in parts))
+
+    def test_bad_dates_in_url(self):
+        self.assertFalse(diary._valid_date("2026-02-30"))
+        self.assertFalse(diary._valid_date("2026-13-01"))
+        self.assertTrue(diary._valid_date("2026-12-08"))

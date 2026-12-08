@@ -4,7 +4,7 @@ services:
     image: diary:local
     build: .
     command: python diary.py web
-    user: "1000:1000"
+    user: "${DIARY_UID_GID:-1000:1000}"   # ./run.sh web が今のユーザー（id -u:id -g）を渡す。data/ の持ち主と合わせるため
     environment:
       - TZ=Asia/Tokyo
       - PYTHONDONTWRITEBYTECODE=1

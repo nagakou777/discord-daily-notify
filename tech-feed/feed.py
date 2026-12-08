@@ -203,10 +203,30 @@ def format_message(chosen):
     return "\n".join(lines)
 
 
+def split_message(text, limit=1900):
+    """Discord は1通2000字まで。行の切れ目で limit 字ごとに分ける（URL や行の途中で切らない）。
+    1行だけで limit を超えるときだけ、その行を途中で切る。"""
+    parts, cur = [], ""
+    for line in text.splitlines(keepends=True):
+        while len(line) > limit:
+            if cur:
+                parts.append(cur)
+                cur = ""
+            parts.append(line[:limit])
+            line = line[limit:]
+        if len(cur) + len(line) > limit:
+            parts.append(cur)
+            cur = ""
+        cur += line
+    if cur.strip():
+        parts.append(cur)
+    return [p.rstrip("\n") for p in parts if p.strip()]
+
+
 def send_discord(text):
     url = os.environ["DISCORD_WEBHOOK_URL"].strip().strip("\"'")
-    for start in range(0, len(text), 1900):   # Discord は1通2000字まで
-        body = json.dumps({"content": text[start:start + 1900]}).encode()
+    for part in split_message(text):
+        body = json.dumps({"content": part}).encode()
         req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json", "User-Agent": UA})
         urllib.request.urlopen(req, timeout=20).read()
 

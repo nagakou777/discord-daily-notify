@@ -103,3 +103,26 @@ class CheckTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FixesDec8Test(unittest.TestCase):
+    """12/8 に直した不具合の試験（NOTES.md）。"""
+    def test_month_only_deadline_past_stays_this_year(self):
+        base = dt.date(2026, 12, 8)
+        self.assertEqual([(dt.date(2026, 11, 30), True)], brief.parse_dates("【11月末】", base))     # 8日過ぎ。来年にしない
+        self.assertEqual([(dt.date(2027, 1, 31), True)], brief.parse_dates("【1月末】", base))
+        self.assertEqual([(dt.date(2027, 10, 10), True)], brief.parse_dates("【10月上旬】", base))    # 1か月より前 → 来年
+
+    def test_ical_utc_is_japan_time(self):
+        ev = lambda s: f"BEGIN:VEVENT\nDTSTART{s}\nEND:VEVENT"
+        self.assertEqual((dt.date(2026, 12, 8), "08:00"), brief.ical_start(ev(":20261207T230000Z")))
+        self.assertEqual((dt.date(2026, 12, 8), "14:00"), brief.ical_start(ev(";TZID=Asia/Tokyo:20261208T140000")))
+        self.assertEqual((dt.date(2026, 12, 8), None), brief.ical_start(ev(";VALUE=DATE:20261208")))
+
+    def test_split_message_keeps_lines(self):
+        text = "".join(f"・記事{i} https://example.com/{'a' * 40}\n" for i in range(60))
+        parts = brief.split_message(text)
+        self.assertGreater(len(parts), 1)
+        self.assertTrue(all(len(p) <= 1900 for p in parts))
+        self.assertEqual(text.rstrip("\n"), "\n".join(parts))      # 行の途中で切らず、何も落とさない
+        self.assertTrue(all(len(p) <= 1900 for p in brief.split_message("x" * 5000)))

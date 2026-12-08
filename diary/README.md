@@ -33,7 +33,7 @@
 cp .env.example .env           # DISCORD_WEBHOOK_URL を書く
 ./run.sh build                 # 最初と Dockerfile を変えたとき
 mkdir -p data/auto data/notes     # 先に作る（compose が root で作るのを防ぐ）
-docker compose up -d           # ページ（http://localhost:8100、常時起動）
+./run.sh web                   # ページ（http://localhost:8100、常時起動。data/ の持ち主と同じユーザーで動かす）
 ./run.sh collect 2026-11-26    # その日の記録を作る（既定は今日。何回作り直してもよい）
 ./run.sh evening --dry         # 今日の記録を作り、夕方の通知を表示だけ
 ./run.sh evening               # 同じく、Discord に送る

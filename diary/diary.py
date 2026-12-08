@@ -165,6 +165,21 @@ def done_tasks(cfg, day):
 # ---------------------------------------------------------------------------
 # 集める：Googleカレンダー（任意。.env の DIARY_CALENDAR=1 のときだけ。名前と時刻だけ）
 # ---------------------------------------------------------------------------
+def ical_start(block):
+    """VEVENT の DTSTART を日本時間の (日付, "HH:MM" か None＝終日) にする。
+    末尾が Z（UTC）なら9時間足す。TZID 付き・Z 無しは、その時刻のまま（日本時間とみる）。"""
+    mt = re.search(r"^DTSTART[^:]*:(\d{8})(?:T(\d{2})(\d{2})\d{0,2}(Z?))?", block, re.M)
+    if not mt:
+        return None
+    day = dt.datetime.strptime(mt.group(1), "%Y%m%d")
+    if mt.group(2) is None:
+        return day.date(), None
+    when = day.replace(hour=int(mt.group(2)), minute=int(mt.group(3)))
+    if mt.group(4):
+        when += dt.timedelta(hours=9)
+    return when.date(), when.strftime("%H:%M")
+
+
 def calendar_events(cfg, day):
     if os.environ.get("DIARY_CALENDAR") != "1":
         return []
@@ -173,11 +188,10 @@ def calendar_events(cfg, day):
     raw = urllib.request.urlopen(req, timeout=20).read().decode("utf-8", "replace").replace("\r\n ", "")
     events = []
     for block in raw.split("BEGIN:VEVENT")[1:]:
-        start = re.search(r"^DTSTART[^:]*:(\d{8})(T(\d{4}))?", block, re.M)
+        start = ical_start(block)
         summary = re.search(r"^SUMMARY:(.*)$", block, re.M)
-        if start and start.group(1) == day.strftime("%Y%m%d"):
-            hhmm = start.group(3)
-            when = f"{hhmm[:2]}:{hhmm[2:]} " if hhmm else ""
+        if start and start[0] == day:       # 日本時間に直してから、その日かを見る
+            when = f"{start[1]} " if start[1] else ""
             events.append(when + (summary.group(1).strip() if summary else ""))
     return sorted(events)
 
@@ -271,11 +285,32 @@ def evening_text(cfg, record):
     return "\n".join(lines)
 
 
+def split_message(text, limit=1900):
+    """Discord は1通2000字まで。行の切れ目で limit 字ごとに分ける（URL や行の途中で切らない）。
+    1行だけで limit を超えるときだけ、その行を途中で切る。"""
+    parts, cur = [], ""
+    for line in text.splitlines(keepends=True):
+        while len(line) > limit:
+            if cur:
+                parts.append(cur)
+                cur = ""
+            parts.append(line[:limit])
+            line = line[limit:]
+        if len(cur) + len(line) > limit:
+            parts.append(cur)
+            cur = ""
+        cur += line
+    if cur.strip():
+        parts.append(cur)
+    return [p.rstrip("\n") for p in parts if p.strip()]
+
+
 def send_discord(text):
     url = os.environ["DISCORD_WEBHOOK_URL"].strip().strip("\"'")
-    body = json.dumps({"content": text[:1900]}).encode()
-    req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json", "User-Agent": UA})
-    urllib.request.urlopen(req, timeout=20).read()
+    for part in split_message(text):
+        body = json.dumps({"content": part}).encode()
+        req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json", "User-Agent": UA})
+        urllib.request.urlopen(req, timeout=20).read()
 
 
 # ---------------------------------------------------------------------------
@@ -470,6 +505,15 @@ def view_theme(th):
     return page(th, body, active="list", crumbs=[("一覧", "/list"), (short_theme(th), f"/theme/{urllib.parse.quote(th)}")])
 
 
+def _valid_date(s):
+    """URL の日付が本当にある日か（/day/2026-02-30 や /month/2026-13 は 404 にする）。"""
+    try:
+        dt.date.fromisoformat(s)
+        return True
+    except ValueError:
+        return False
+
+
 class Handler(BaseHTTPRequestHandler):
     def _send(self, status, body, ctype="text/html; charset=utf-8"):
         data = body.encode("utf-8") if isinstance(body, str) else body
@@ -492,10 +536,10 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/month":
             return self._send(200, view_month())
         mt = re.match(r"^/month/(\d{4}-\d{2})$", path)
-        if mt:
+        if mt and _valid_date(mt.group(1) + "-01"):
             return self._send(200, view_month(mt.group(1)))
         mt = re.match(r"^/day/(\d{4}-\d{2}-\d{2})$", path)
-        if mt:
+        if mt and _valid_date(mt.group(1)):
             return self._send(200, view_day(mt.group(1), saved=saved, is_today=mt.group(1) == today().isoformat()))
         mt = re.match(r"^/theme/(.+)$", path)
         if mt:
@@ -505,7 +549,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         mt = re.match(r"^/day/(\d{4}-\d{2}-\d{2})/note$", self.path)
         length = int(self.headers.get("Content-Length") or 0)
-        if not mt or length > 20000:
+        if not mt or not _valid_date(mt.group(1)) or length > 20000:
             return self._send(400, "bad request", "text/plain; charset=utf-8")
         form = urllib.parse.parse_qs(self.rfile.read(length).decode("utf-8"))
         save_note(mt.group(1), form.get("note", [""])[0])

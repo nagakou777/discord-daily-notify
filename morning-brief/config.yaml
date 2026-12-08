@@ -15,7 +15,7 @@ countdown:
 repos:                        # 昨日の commit を数える Git リポジトリ
   - {label: discord-daily-notify, path: /repo}
 
-tech_feed_log: /repo/tech-feed/data/cron.log   # tech-feed の送った記事（最後の回）から1本選ぶ
+tech_feed_log: /feed/cron.log   # tech-feed の送った記事（最後の回）から1本選ぶ
 
 weather:                      # Open-Meteo（無料・キー不要）
   place: 東京

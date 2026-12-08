@@ -72,6 +72,12 @@ def _guess_year(m, d, base):
 MONTH_PART = {"上旬": 10, "中旬": 20}   # これ以外（下旬・中・末・ごろ・〜）は、その月の末
 
 
+def _month_day(y, m, part):
+    """月までの日付（「11月末」「12月上旬」）の締め切りの日。"""
+    last = _end_of_month(y, m)
+    return last.replace(day=MONTH_PART[part]) if part in MONTH_PART else last
+
+
 def parse_dates(text, base):
     """文字列の中の日付を (日付, 月だけか) のリストで返す。読める形：
     日まで：2026-12-24、2027/2/1、2027年2月1日、12/24（年が無いときは _guess_year）
@@ -93,9 +99,10 @@ def parse_dates(text, base):
     for y, tilde, m, part in re.findall(month, rest):
         if not (y or tilde or part) or not 1 <= int(m) <= 12:
             continue                      # 「11月から」のような、ただの月は日付にしない
-        year = int(y) if y else _guess_year(int(m), 1, base).year
-        last = _end_of_month(year, int(m))
-        found.append((last.replace(day=MONTH_PART[part]) if part in MONTH_PART else last, True))
+        day = _month_day(int(y) if y else base.year, int(m), part)
+        if not y and day < base - dt.timedelta(days=30):
+            day = _month_day(base.year + 1, int(m), part)   # 年が無いときの考え方は _guess_year と同じ（その月の締め切りの日で見る）
+        found.append((day, True))
     return found
 
 
@@ -286,6 +293,21 @@ def weather(cfg):
 # ---------------------------------------------------------------------------
 # 今日の予定（任意。.env の BRIEF_CALENDAR=1 のときだけ。予定の名前と時刻だけを出す）
 # ---------------------------------------------------------------------------
+def ical_start(block):
+    """VEVENT の DTSTART を日本時間の (日付, "HH:MM" か None＝終日) にする。
+    末尾が Z（UTC）なら9時間足す。TZID 付き・Z 無しは、その時刻のまま（日本時間とみる）。"""
+    mt = re.search(r"^DTSTART[^:]*:(\d{8})(?:T(\d{2})(\d{2})\d{0,2}(Z?))?", block, re.M)
+    if not mt:
+        return None
+    day = dt.datetime.strptime(mt.group(1), "%Y%m%d")
+    if mt.group(2) is None:
+        return day.date(), None
+    when = day.replace(hour=int(mt.group(2)), minute=int(mt.group(3)))
+    if mt.group(4):
+        when += dt.timedelta(hours=9)
+    return when.date(), when.strftime("%H:%M")
+
+
 def calendar_today(cfg, base):
     if os.environ.get("BRIEF_CALENDAR") != "1":
         return None
@@ -293,16 +315,11 @@ def calendar_today(cfg, base):
     raw = http_get(url).decode("utf-8", "replace").replace("\r\n ", "").replace("\n ", "")
     events = []
     for block in raw.split("BEGIN:VEVENT")[1:]:
-        start = re.search(r"^DTSTART[^:]*:(\d{8})(T(\d{4}))?", block, re.M)
+        start = ical_start(block)
         summary = re.search(r"^SUMMARY:(.*)$", block, re.M)
-        if not start or start.group(1) != base.strftime("%Y%m%d"):
-            continue    # 繰り返しの予定（RRULE）は読まない
-        hhmm = start.group(3)
-        tz_utc = block[start.end():start.end() + 1] == "Z"
-        if hhmm and tz_utc:
-            t = (dt.datetime.strptime(start.group(1) + hhmm, "%Y%m%d%H%M") + dt.timedelta(hours=9)).strftime("%H:%M")
-        else:
-            t = f"{hhmm[:2]}:{hhmm[2:]}" if hhmm else "終日"
+        if not start or start[0] != base:
+            continue    # 日本時間に直してから今日かを見る。繰り返しの予定（RRULE）は読まない
+        t = start[1] or "終日"
         events.append(f"{t} {summary.group(1).strip() if summary else '（名前なし）'}")
     return sorted(events) or ["予定なし"]
 
@@ -414,10 +431,30 @@ def cmd_check(cfg):
     print("\n合計：" + ("、".join(f"{k} {n}件" for k, n in total.most_common()) or "引っかかるもの無し"))
 
 
+def split_message(text, limit=1900):
+    """Discord は1通2000字まで。行の切れ目で limit 字ごとに分ける（URL や行の途中で切らない）。
+    1行だけで limit を超えるときだけ、その行を途中で切る。"""
+    parts, cur = [], ""
+    for line in text.splitlines(keepends=True):
+        while len(line) > limit:
+            if cur:
+                parts.append(cur)
+                cur = ""
+            parts.append(line[:limit])
+            line = line[limit:]
+        if len(cur) + len(line) > limit:
+            parts.append(cur)
+            cur = ""
+        cur += line
+    if cur.strip():
+        parts.append(cur)
+    return [p.rstrip("\n") for p in parts if p.strip()]
+
+
 def send_discord(text):
     url = os.environ["DISCORD_WEBHOOK_URL"].strip().strip("\"'")
-    for start in range(0, len(text), 1900):   # Discord は1通2000字まで
-        body = json.dumps({"content": text[start:start + 1900]}).encode()
+    for part in split_message(text):
+        body = json.dumps({"content": part}).encode()
         req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json", "User-Agent": UA})
         urllib.request.urlopen(req, timeout=20).read()
 
