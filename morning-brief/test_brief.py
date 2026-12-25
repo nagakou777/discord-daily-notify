@@ -126,3 +126,19 @@ class FixesDec8Test(unittest.TestCase):
         self.assertTrue(all(len(p) <= 1900 for p in parts))
         self.assertEqual(text.rstrip("\n"), "\n".join(parts))      # 行の途中で切らず、何も落とさない
         self.assertTrue(all(len(p) <= 1900 for p in brief.split_message("x" * 5000)))
+
+
+class SuggestTodayTest(unittest.TestCase):
+    def test_free_pick_is_never_a_dated_task(self):
+        """🌱 は、日付の無いタスクだけから選ぶ（近い締め切り・遠い締め切り・予定・一覧からあふれた物は入れない）。"""
+        md = ("- [ ] 近いレポートを書く 【11/30】\n- [ ] 次のレポートを書く 【12/5】\n- [ ] あふれるレポートを書く 【12/6】\n"
+              "- [ ] 遠い申し込みをする 【2027/8/1】\n- [ ] 打ち合わせの準備をする 【予定 12/1】\n- [ ] 本棚を整理する\n")
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "tasks.md"
+            p.write_text(md, encoding="utf-8")
+            cfg = {"tasks": [{"label": "t", "path": str(p)}],
+                   "countdown": {"days_ahead": 60, "overdue_days": 14, "max_items": 2}}
+            for i in range(30):
+                base = BASE + dt.timedelta(days=i % 5)
+                picks = brief.suggest_today(cfg, brief.find_dates(cfg, base)[0], base)
+                self.assertEqual(["🌱 本棚を整理する（少しだけ進める）"], [x for x in picks if x.startswith("🌱")])

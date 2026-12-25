@@ -200,6 +200,11 @@ def _next_step(item):
     return _title(todo[0]["body"]) if todo else _title(item["body"])
 
 
+def _has_date(body, base):
+    """【】に締め切りか予定の日付があるか（近いか遠いかは見ない）。"""
+    return any(parse_dates(inside, base) for inside in MARKED.findall(body))
+
+
 def suggest_today(cfg, deadlines, base):
     picks, used = [], set()
     for d in deadlines:
@@ -212,10 +217,9 @@ def suggest_today(cfg, deadlines, base):
         urgent = (d["day"] - base).days <= 7
         picks.append(("🔥 " if urgent else "📌 ") + step + ("" if step == d["owner"] else f"（{d['owner']}）"))
     free = []
-    dated = {id(d["item"]) for d in deadlines}
     for source in cfg["tasks"]:
         for it in read_items(source["path"]):
-            if it["task"] and not it["closed"] and it["depth"] == 0 and id(it) not in dated and not it["children"]:
+            if it["task"] and not it["closed"] and it["depth"] == 0 and not _has_date(it["body"], base) and not it["children"]:
                 free.append(_title(it["body"]))
     rng = random.Random(base.toordinal())
     while len(picks) < 3 and free:
